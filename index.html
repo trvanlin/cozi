@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+<title>Holiday Schedule</title>
+<style>
+  :root {
+    --bg: #f6f5f2;
+    --card: #ffffff;
+    --text: #1d1d1f;
+    --muted: #6b6b70;
+    --line: #e4e2dd;
+    --mom: #f4b183;
+    --mom-soft: #fbe3d2;
+    --mom-ink: #7a3a10;
+    --dad: #b4c6e7;
+    --dad-soft: #e1e9f6;
+    --dad-ink: #1f3d6e;
+    --fall: #c9c9c9;
+    --fall-soft: #ececec;
+    --fall-ink: #4a4a4a;
+    --accent: #1d1d1f;
+    --radius: 14px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #141416;
+      --card: #1e1e21;
+      --text: #f2f2f4;
+      --muted: #9a9aa2;
+      --line: #2e2e33;
+      --mom: #c9814f;
+      --mom-soft: #3a281c;
+      --mom-ink: #ffd5b8;
+      --dad: #6f8cc0;
+      --dad-soft: #1f2a3d;
+      --dad-ink: #cfdcf5;
+      --fall: #5a5a5f;
+      --fall-soft: #2a2a2e;
+      --fall-ink: #c4c4c8;
+      --accent: #f2f2f4;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  main { max-width: 980px; margin: 0 auto; padding: 20px 16px 48px; }
+  header h1 { font-size: 26px; margin: 4px 0 2px; letter-spacing: -0.01em; }
+  header p { margin: 0; color: var(--muted); font-size: 14px; }
+
+  .notice {
+    margin: 14px 0 0;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    font-size: 14px;
+  }
+
+  /* Next up */
+  .next {
+    margin: 18px 0 0;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .next-main { padding: 16px; display: flex; gap: 14px; align-items: center; }
+  .next-main .who {
+    flex: none;
+    width: 64px; height: 64px;
+    border-radius: 50%;
+    display: grid; place-items: center;
+    font-weight: 700; font-size: 15px;
+  }
+  .next-main .label { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .next-main .name { font-size: 20px; font-weight: 650; margin: 2px 0; }
+  .next-main .when { color: var(--muted); font-size: 14px; }
+  .next-later { border-top: 1px solid var(--line); padding: 10px 16px; display: grid; gap: 6px; font-size: 14px; }
+  .next-later div { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .next-later span:first-child { color: var(--muted); }
+
+  /* Year switcher */
+  .years {
+    position: sticky; top: 0; z-index: 2;
+    margin: 18px -16px 0;
+    padding: 10px 16px;
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .years button, .years select {
+    font: inherit; color: var(--text);
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    height: 40px;
+  }
+  .years button { width: 40px; font-size: 18px; cursor: pointer; }
+  .years select { padding: 0 10px; font-weight: 650; font-size: 17px; }
+  .years .parity { margin-left: auto; font-size: 13px; color: var(--muted); }
+  .years .today-btn { width: auto; padding: 0 12px; font-size: 14px; }
+
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; margin: 12px 0 10px; font-size: 13px; color: var(--muted); }
+  .legend .lg-split::before { box-shadow: inset 0 0 0 1.5px var(--b); }
+  .legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; background: var(--c); }
+
+  /* List */
+  .list { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+  .row, .head {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      "name who"
+      "date who"
+      "pair pair";
+    column-gap: 12px;
+    padding: 12px 14px;
+    border-top: 1px solid var(--line);
+  }
+  .row:first-of-type { border-top: 0; }
+  .head { display: none; }
+  .row.past { opacity: .5; }
+  .row.today { box-shadow: inset 4px 0 0 var(--accent); }
+  .c-num { display: none; }
+  .c-name { grid-area: name; font-weight: 600; }
+  .c-date { grid-area: date; color: var(--muted); font-size: 14px; }
+  .c-who { grid-area: who; align-self: center; }
+  .c-pair { grid-area: pair; display: flex; gap: 6px; margin-top: 8px; }
+  .c-odd, .c-even { display: none; }
+
+  .pill {
+    display: inline-block;
+    min-width: 56px;
+    text-align: center;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 13px; font-weight: 700; letter-spacing: .03em;
+  }
+  .pill.big { font-size: 14px; padding: 6px 12px; min-width: 64px; }
+  .mom  { background: var(--mom);  color: #3b1a05; }
+  .dad  { background: var(--dad);  color: #0f2547; }
+  .fall { background: var(--fall); color: #2a2a2a; }
+  .split { background: transparent; color: var(--text); box-shadow: inset 0 0 0 1.5px var(--muted); }
+  @media (prefers-color-scheme: dark) {
+    .mom, .dad, .fall { color: #fff; }
+  }
+  .mini {
+    font-size: 12px; padding: 3px 8px; border-radius: 8px;
+    border: 1px solid var(--line); color: var(--muted);
+    background: transparent;
+  }
+  .mini b { font-weight: 650; }
+  .mini.on { border-color: transparent; color: var(--text); }
+  .mini.on.mom { background: var(--mom-soft); color: var(--mom-ink); }
+  .mini.on.dad { background: var(--dad-soft); color: var(--dad-ink); }
+  .mini.on.fall, .mini.on.split { background: var(--fall-soft); color: var(--fall-ink); }
+  .mini:not(.on) { background: transparent; }
+  .tag { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; margin-left: 6px; padding: 1px 6px; border-radius: 6px; background: var(--accent); color: var(--bg); vertical-align: 2px; }
+
+  h2.section { font-size: 18px; margin: 26px 0 10px; }
+  footer { margin-top: 18px; font-size: 12px; color: var(--muted); }
+  footer p { margin: 4px 0; }
+
+  /* Wider screens: a real table-like grid with odd/even columns */
+  @media (min-width: 760px) {
+    main { padding-top: 32px; }
+    header h1 { font-size: 32px; }
+    .head, .row {
+      grid-template-columns: 34px minmax(200px, 1.6fr) minmax(150px, 1fr) 92px 106px;
+      grid-template-areas: none;
+      align-items: center;
+      padding: 0;
+    }
+    .head { display: grid; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 650; border-top: 0; background: var(--bg); }
+    .head > div, .row > div { padding: 10px 10px; grid-area: auto; }
+    .row:first-of-type { border-top: 1px solid var(--line); }
+    .c-num { display: block; color: var(--muted); font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; }
+    .c-who, .c-pair { display: none !important; }
+    .c-odd, .c-even { display: block; text-align: center; padding-left: 4px !important; padding-right: 4px !important; }
+    .c-odd .pill, .c-even .pill { width: 100%; }
+    .c-even { padding-right: 14px !important; }
+    .head .c-odd, .head .c-even { border-radius: 8px 8px 0 0; }
+    .col-dim .pill { opacity: .38; }
+    .head .col-on { color: var(--text); box-shadow: inset 0 -3px 0 var(--accent); }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Holiday Schedule</h1>
+  </header>
+
+  <p class="notice">For the kiddo’s reference. 💛</p>
+
+  <section class="next" id="next" aria-live="polite"></section>
+
+  <nav class="years" aria-label="Choose a year">
+    <button type="button" id="prev" aria-label="Previous year">‹</button>
+    <select id="year" aria-label="Year"></select>
+    <button type="button" id="nextyr" aria-label="Next year">›</button>
+    <button type="button" class="today-btn" id="thisyr" hidden>This year</button>
+    <span class="parity" id="parity"></span>
+  </nav>
+
+  <div class="legend">
+    <span style="--c: var(--mom)">Mom</span>
+    <span style="--c: var(--dad)">Dad</span>
+    <span style="--c: var(--fall)">As it falls</span>
+    <span style="--c: transparent; --b: var(--muted)" class="lg-split">50/50</span>
+  </div>
+
+  <div class="list" id="list" role="table" aria-label="Holiday schedule"></div>
+
+  <h2 class="section">Birthdays</h2>
+  <div class="list" id="bdays" role="table" aria-label="Birthdays"></div>
+
+  <footer>
+    <p>Dates are worked out automatically for each year. Spring break and winter break follow the school calendar.</p>
+  </footer>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  // ---- Date helpers -------------------------------------------------------
+  var D = function (y, m, d) { return new Date(y, m - 1, d); };
+  // nth weekday (wd: 0=Sun..6=Sat) of month m; n = 1..5
+  function nth(y, m, wd, n) {
+    var first = D(y, m, 1).getDay();
+    return D(y, m, 1 + ((wd - first + 7) % 7) + (n - 1) * 7);
+  }
+  function last(y, m, wd) {
+    var end = D(y, m + 1, 0);
+    return D(y, m, end.getDate() - ((end.getDay() - wd + 7) % 7));
+  }
+  function add(date, days) { return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days); }
+  // Gregorian computus (Anonymous / Meeus-Jones-Butcher)
+  function easter(y) {
+    var a = y % 19, b = Math.floor(y / 100), c = y % 100,
+        d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25),
+        g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30,
+        i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7,
+        m = Math.floor((a + 11 * h + 22 * l) / 451),
+        month = Math.floor((h + l - 7 * m + 114) / 31),
+        day = ((h + l - 7 * m + 114) % 31) + 1;
+    return D(y, month, day);
+  }
+  var one = function (fn) { return function (y) { var d = fn(y); return { start: d, end: d }; }; };
+  var MON = 1, THU = 4, SUN = 0;
+
+  // ---- Schedule -----------------------------------------------------------
+  // odd / even: "M" = Mom, "D" = Dad, "S" = split 50/50, null = as it falls
+  var H = [
+    { name: "New Year's Day", rule: "Jan 1", when: one(function (y) { return D(y, 1, 1); }), odd: "D", even: "M" },
+    { name: "Martin Luther King Jr. Day", rule: "3rd Monday in January", when: one(function (y) { return nth(y, 1, MON, 3); }), odd: "M", even: "D" },
+    { name: "Lincoln's Birthday", rule: "Feb 12", when: one(function (y) { return D(y, 2, 12); }), odd: null, even: null },
+    { name: "Presidents' Day", rule: "3rd Monday in February", when: one(function (y) { return nth(y, 2, MON, 3); }), odd: "D", even: "M" },
+    { name: "St. Patrick's Day", rule: "Mar 17", when: one(function (y) { return D(y, 3, 17); }), odd: null, even: null },
+    { name: "Spring Break", rule: "School calendar", text: "School calendar", odd: "S", even: "S" },
+    { name: "Easter Sunday", rule: "Late March – mid April", when: one(easter), odd: "M", even: "D" },
+    { name: "Mother's Day", rule: "2nd Sunday in May", when: one(function (y) { return nth(y, 5, SUN, 2); }), odd: "M", even: "M" },
+    { name: "GRADUATION", rule: "May 27, 2027 (one time)", onlyYear: 2027, when: one(function (y) { return D(y, 5, 27); }), odd: null, even: null },
+    { name: "Memorial Day weekend", rule: "Sat–Mon, last Monday in May", when: function (y) { var m = last(y, 5, MON); return { start: add(m, -2), end: m }; }, odd: "M", even: "D" },
+    { name: "Father's Day", rule: "3rd Sunday in June", when: one(function (y) { return nth(y, 6, SUN, 3); }), odd: "D", even: "D" },
+    { name: "July 4th", rule: "Jul 4", when: one(function (y) { return D(y, 7, 4); }), odd: "M", even: "D" },
+    { name: "Labor Day weekend", rule: "Sat–Mon, 1st Monday in September", when: function (y) { var m = nth(y, 9, MON, 1); return { start: add(m, -2), end: m }; }, odd: "D", even: "M" },
+    { name: "Columbus Day", rule: "2nd Monday in October", when: one(function (y) { return nth(y, 10, MON, 2); }), odd: null, even: null },
+    { name: "Halloween", rule: "Oct 31", when: one(function (y) { return D(y, 10, 31); }), odd: "M", even: "D" },
+    { name: "Veterans Day", rule: "Nov 11", when: one(function (y) { return D(y, 11, 11); }), odd: null, even: null },
+    { name: "Thanksgiving Day", rule: "4th Thursday in November", when: one(function (y) { return nth(y, 11, THU, 4); }), odd: "D", even: "M" },
+    { name: "Thanksgiving Friday", rule: "Day after Thanksgiving", when: one(function (y) { return add(nth(y, 11, THU, 4), 1); }), odd: "D", even: "M" },
+    { name: "Thanksgiving Saturday", rule: "Saturday after Thanksgiving", when: one(function (y) { return add(nth(y, 11, THU, 4), 2); }), odd: "M", even: "D" },
+    { name: "Thanksgiving Sunday", rule: "Sunday after Thanksgiving", when: one(function (y) { return add(nth(y, 11, THU, 4), 3); }), odd: "M", even: "D" },
+    { name: "Winter Break, 50% incl. Christmas Eve", rule: "School calendar", text: "incl. Dec 24", incl: true, when: one(function (y) { return D(y, 12, 24); }), odd: "D", even: "M" },
+    { name: "Winter Break, 50% incl. Christmas Day", rule: "School calendar", text: "incl. Dec 25", incl: true, when: one(function (y) { return D(y, 12, 25); }), odd: "M", even: "D" },
+    { name: "New Year's Eve", rule: "Dec 31", when: one(function (y) { return D(y, 12, 31); }), odd: "D", even: "M" }
+  ];
+
+  function k(v) { return one(function (y) { var t = new Date(2025, 0, Number(atob(v)) - 97); return D(y, t.getMonth() + 1, t.getDate()); }); }
+  var B = [
+    { name: "Child's birthday", rule: "", when: k("MTMx"), quiet: true, odd: "M", even: "D" },
+    { name: "Brother's birthday", rule: "", when: k("MjQy"), quiet: true, odd: "D", even: "M" },
+    { name: "Mom's birthday", rule: "", when: k("MzAw"), quiet: true, odd: "M", even: "M" },
+    { name: "Dad's birthday", rule: "", when: k("MzE5"), quiet: true, odd: "D", even: "D" }
+  ];
+
+  var WHO = { M: { label: "Mom", cls: "mom" }, D: { label: "Dad", cls: "dad" }, S: { label: "50/50", cls: "split" } };
+  var FALL = { label: "—", cls: "fall", long: "As it falls" };
+
+  // ---- Formatting ---------------------------------------------------------
+  var fmtDay = new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric" });
+  var fmtShort = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
+  var fmtWk = new Intl.DateTimeFormat("en-US", { weekday: "short" });
+  function same(a, b) { return a.getTime() === b.getTime(); }
+  function range(r) {
+    if (same(r.start, r.end)) return fmtDay.format(r.start);
+    var sameMonth = r.start.getMonth() === r.end.getMonth();
+    return fmtWk.format(r.start) + "–" + fmtWk.format(r.end) + ", " +
+      fmtShort.format(r.start) + "–" + (sameMonth ? r.end.getDate() : fmtShort.format(r.end));
+  }
+  function whoFor(h, y) { var k = (y % 2) ? h.odd : h.even; return k ? WHO[k] : FALL; }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+
+  var now = new Date();
+  var qt = /[?&]today=(\d{4})-(\d{2})-(\d{2})/.exec(location.search);
+  if (qt) now = new Date(+qt[1], qt[2] - 1, +qt[3]);
+  var today = D(now.getFullYear(), now.getMonth() + 1, now.getDate());
+  var START = D(2027, 1, 1);
+  var from = today < START ? START : today;
+  var thisYear = from.getFullYear();
+  var DAY = 86400000;
+  function daysUntil(d) { return Math.round((d - today) / DAY); }
+  function relative(r) {
+    var n = daysUntil(r.start);
+    if (n <= 0 && daysUntil(r.end) >= 0) return "Today";
+    if (n === 1) return "Tomorrow";
+    if (n < 14) return "In " + n + " days";
+    if (n < 60) return "In " + Math.round(n / 7) + " weeks";
+    return "In " + Math.round(n / 30.4) + " months";
+  }
+
+  // ---- Next up ------------------------------------------------------------
+  function upcoming(count) {
+    var out = [];
+    for (var y = thisYear; y <= thisYear + 1 && out.length < count; y++) {
+      var items = [];
+      H.concat(B).forEach(function (h) {
+        if (!h.when || (h.onlyYear && h.onlyYear !== y)) return;
+        var w = whoFor(h, y);
+        if (w === FALL) return;
+        var r = h.when(y);
+        if (w === WHO.S) return;
+        if (r.end >= from) items.push({ h: h, r: r, w: w, y: y });
+      });
+      items.sort(function (a, b) { return a.r.start - b.r.start; });
+      out = out.concat(items);
+    }
+    return out.slice(0, count);
+  }
+  function renderNext() {
+    var list = upcoming(4), el = document.getElementById("next");
+    if (!list.length) { el.hidden = true; return; }
+    var f = list[0], rel = relative(f.r);
+    var label = rel === "Today" ? "Today" : f.h.quiet ? "Coming up" : "Next up · " + rel;
+    var when = f.h.quiet ? "With " + f.w.label : (f.h.incl ? "incl. " : "") + range(f.r) + (f.y !== thisYear ? ", " + f.y : "") + ' · with ' + f.w.label;
+    var html = '<div class="next-main"><div class="who ' + f.w.cls + '">' + f.w.label + '</div><div>' +
+      '<div class="label">' + label + '</div>' +
+      '<div class="name">' + esc(f.h.name) + '</div>' +
+      '<div class="when">' + when + '</div>' +
+      '</div></div>';
+    if (list.length > 1) {
+      html += '<div class="next-later">' + list.slice(1).map(function (x) {
+        return '<div><span>' + esc(x.h.name) + (x.h.quiet ? ' · coming up' : ' · ' + (x.h.incl ? "incl. " : "") + range(x.r) + (x.y !== thisYear ? ", " + x.y : "")) + '</span><span class="pill ' + x.w.cls + '">' + x.w.label + '</span></div>';
+      }).join("") + '</div>';
+    }
+    el.innerHTML = html;
+  }
+
+  // ---- Table --------------------------------------------------------------
+  var sel = document.getElementById("year");
+  var MIN = 2027, MAX = 2035;
+  for (var y = MIN; y <= MAX; y++) {
+    var o = document.createElement("option"); o.value = y; o.textContent = y; sel.appendChild(o);
+  }
+
+  function render(year) {
+    var odd = year % 2 === 1;
+    sel.value = year;
+    document.getElementById("prev").disabled = year <= MIN;
+    document.getElementById("nextyr").disabled = year >= MAX;
+    document.getElementById("thisyr").hidden = year === thisYear;
+    document.getElementById("parity").textContent = (odd ? "Odd" : "Even") + " year";
+    if (location.hash !== "#" + year) history.replaceState(null, "", year === thisYear ? location.pathname + location.search : "#" + year);
+
+    document.getElementById("list").innerHTML = table(H, "Holiday", year, odd);
+    document.getElementById("bdays").innerHTML = table(B, "Birthday", year, odd);
+  }
+
+  function table(list, title, year, odd) {
+    var rows = ['<div class="head" role="row">' +
+      '<div class="c-num" role="columnheader">#</div>' +
+      '<div class="c-name" role="columnheader">' + title + '</div>' +
+      '<div class="c-date" role="columnheader">' + year + ' date</div>' +
+      '<div class="c-odd' + (odd ? " col-on" : "") + '" role="columnheader">Odd years</div>' +
+      '<div class="c-even' + (odd ? "" : " col-on") + '" role="columnheader">Even years</div></div>'];
+
+    list.filter(function (h) { return !h.onlyYear || h.onlyYear === year; }).forEach(function (h, i) {
+      var r = h.when ? h.when(year) : null;
+      var w = whoFor(h, year);
+      var wo = h.odd ? WHO[h.odd] : FALL, we = h.even ? WHO[h.even] : FALL;
+      var cls = "row";
+      var tag = "";
+      if (r && h.quiet) {
+        if (same(r.start, today)) { cls += " today"; tag = '<span class="tag">Today</span>'; }
+      } else if (r) {
+        if (r.end < today) cls += " past";
+        else if (r.start <= today) { cls += " today"; tag = '<span class="tag">Today</span>'; }
+      } else if (h.endsBy && D(year, h.endsBy[0], h.endsBy[1]) < today) cls += " past";
+      var dateText = h.quiet ? "—" : h.text ? esc(h.text) : range(r);
+      rows.push('<div class="' + cls + '" role="row">' +
+        '<div class="c-num" role="cell">' + (i + 1) + '</div>' +
+        '<div class="c-name" role="cell">' + esc(h.name) + tag + '</div>' +
+        '<div class="c-date" role="cell" title="' + esc(h.rule) + '">' + dateText + '</div>' +
+        '<div class="c-who" aria-hidden="true"><span class="pill big ' + w.cls + '">' + (w === FALL ? "As it falls" : w.label) + '</span></div>' +
+        '<div class="c-pair" aria-hidden="true">' +
+          '<span class="mini ' + wo.cls + (odd ? " on" : "") + '">Odd <b>' + (wo === FALL ? "—" : wo.label) + '</b></span>' +
+          '<span class="mini ' + we.cls + (odd ? "" : " on") + '">Even <b>' + (we === FALL ? "—" : we.label) + '</b></span>' +
+        '</div>' +
+        '<div class="c-odd' + (odd ? "" : " col-dim") + '" role="cell"><span class="pill ' + wo.cls + '">' + (wo === FALL ? "—" : wo.label) + '</span></div>' +
+        '<div class="c-even' + (odd ? " col-dim" : "") + '" role="cell"><span class="pill ' + we.cls + '">' + (we === FALL ? "—" : we.label) + '</span></div>' +
+        '</div>');
+    });
+    return rows.join("");
+  }
+
+  function clamp(y) { return Math.max(MIN, Math.min(MAX, y)); }
+  var start = parseInt(location.hash.slice(1), 10);
+  var current = clamp(isNaN(start) ? thisYear : start);
+
+  sel.addEventListener("change", function () { current = +sel.value; render(current); });
+  document.getElementById("prev").addEventListener("click", function () { current = clamp(current - 1); render(current); });
+  document.getElementById("nextyr").addEventListener("click", function () { current = clamp(current + 1); render(current); });
+  document.getElementById("thisyr").addEventListener("click", function () { current = thisYear; render(current); });
+
+  window.addEventListener("hashchange", function () {
+    var y = parseInt(location.hash.slice(1), 10);
+    current = clamp(isNaN(y) ? thisYear : y);
+    render(current);
+  });
+
+  renderNext();
+  render(current);
+})();
+</script>
+</body>
+</html>
