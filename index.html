@@ -479,7 +479,7 @@
     document.getElementById("wk-next").innerHTML = rows.join("");
   }
   // Who has a given day, and why. Holidays come first, then birthdays,
-  // then the weekend rhythm: Dad on Dad weekends (Fri–Sun), Mom the rest.
+  // then the week: Mon–Tue Mom, Wed–Thu Dad, Fri–Sun Dad on Dad weekends, Mom on the rest.
   function whyFor(h, w) {
     if (h.odd === h.even) return h.name + " is always with " + w.label + ".";
     return h.name + " is with " + w.label + " in " + (w === WHO[h.odd] ? "odd" : "even") + " years.";
@@ -492,14 +492,15 @@
       var r = h.when(y), w = whoFor(h, y);
       if (d < r.start || d > r.end) continue;
       if (w === WHO.M || w === WHO.D) return { w: w, why: whyFor(h, w) };
-      if (!note) note = h.name + " is " + (w === WHO.S ? "50/50" : "as it falls") + ", so the weekend rhythm decides. ";
+      if (!note) note = h.name + " is " + (w === WHO.S ? "50/50" : "as it falls") + ", so the regular week decides. ";
     }
     var wd = d.getDay(), weekend = wd === 5 || wd === 6 || wd === 0, f = friOf(d);
     if (weekend && isDadFri(f))
       return { w: WHO.D, why: note + "Dad weekends follow Dad’s Friday off, every two weeks from Jan 1, 2027. " + wkRange(f) + " is one of them." };
     if (weekend)
       return { w: WHO.M, why: note + "Dad weekends come every two weeks from Jan 1, 2027, and this isn’t one. The next is " + wkRange(add(f, 7)) + "." };
-    return { w: WHO.M, why: note + "Weekdays are with Mom unless a holiday or birthday here says otherwise." };
+    if (wd === 3 || wd === 4) return { w: WHO.D, why: note + "Wednesdays and Thursdays are with Dad." };
+    return { w: WHO.M, why: note + "Mondays and Tuesdays are with Mom." };
   }
   document.getElementById("wk-date").addEventListener("change", function () {
     var v = /^(\d{4})-(\d{2})-(\d{2})$/.exec(this.value), el = document.getElementById("wk-ans");
