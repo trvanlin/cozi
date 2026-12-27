@@ -177,6 +177,8 @@
   .wk-check input { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; height: 38px; padding: 0 10px; }
   .wk-ans { width: 100%; display: flex; align-items: center; gap: 10px; color: var(--text); font-weight: 600; }
   .wk-foot { padding: 0 14px 12px; font-size: 12px; color: var(--muted); }
+  .wk-why { display: block; font-weight: 400; color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .wk-ans .pill { flex: none; }
   .wk-ans:empty { display: none; }
   footer { margin-top: 18px; font-size: 12px; color: var(--muted); }
   footer p { margin: 4px 0; }
@@ -239,7 +241,7 @@
   <div class="list">
     <div id="wk-next"></div>
     <label class="wk-check">Check a date <input type="date" id="wk-date" min="2027-01-01" max="2035-12-31"><span class="wk-ans" id="wk-ans" aria-live="polite"></span></label>
-    <div class="wk-foot">Holidays on this page come first. Spring and winter break follow the school calendar.</div>
+    <div class="wk-foot">Holidays and birthdays on this page come first. Spring and winter break follow the school calendar.</div>
   </div>
 
   <footer>
@@ -476,24 +478,34 @@
     }
     document.getElementById("wk-next").innerHTML = rows.join("");
   }
-  // Who has a given day: a holiday on this page wins; otherwise Dad on Dad weekends (Fri–Sun), Mom the rest.
+  // Who has a given day, and why. Holidays come first, then birthdays,
+  // then the weekend rhythm: Dad on Dad weekends (Fri–Sun), Mom the rest.
+  function whyFor(h, w) {
+    if (h.odd === h.even) return h.name + " is always with " + w.label + ".";
+    return h.name + " is with " + w.label + " in " + (w === WHO[h.odd] ? "odd" : "even") + " years.";
+  }
   function whoOn(d) {
-    var y = d.getFullYear();
-    for (var i = 0; i < H.length; i++) {
-      var h = H[i];
+    var y = d.getFullYear(), note = "", list = H.concat(B);
+    for (var i = 0; i < list.length; i++) {
+      var h = list[i];
       if (!h.when || (h.onlyYear && h.onlyYear !== y)) continue;
       var r = h.when(y), w = whoFor(h, y);
-      if (d >= r.start && d <= r.end && (w === WHO.M || w === WHO.D)) return { w: w, why: h.name };
+      if (d < r.start || d > r.end) continue;
+      if (w === WHO.M || w === WHO.D) return { w: w, why: whyFor(h, w) };
+      if (!note) note = h.name + " is " + (w === WHO.S ? "50/50" : "as it falls") + ", so the weekend rhythm decides. ";
     }
-    var wd = d.getDay();
-    if ((wd === 5 || wd === 6 || wd === 0) && isDadFri(friOf(d))) return { w: WHO.D, why: "Dad weekend" };
-    return { w: WHO.M, why: wd === 5 || wd === 6 || wd === 0 ? "Mom weekend" : "weekday" };
+    var wd = d.getDay(), weekend = wd === 5 || wd === 6 || wd === 0, f = friOf(d);
+    if (weekend && isDadFri(f))
+      return { w: WHO.D, why: note + "Dad weekends follow Dad’s Friday off, every two weeks from Jan 1, 2027. " + wkRange(f) + " is one of them." };
+    if (weekend)
+      return { w: WHO.M, why: note + "Dad weekends come every two weeks from Jan 1, 2027, and this isn’t one. The next is " + wkRange(add(f, 7)) + "." };
+    return { w: WHO.M, why: note + "Weekdays are with Mom unless a holiday or birthday here says otherwise." };
   }
   document.getElementById("wk-date").addEventListener("change", function () {
     var v = /^(\d{4})-(\d{2})-(\d{2})$/.exec(this.value), el = document.getElementById("wk-ans");
     if (!v) { el.innerHTML = ""; return; }
     var d = D(+v[1], +v[2], +v[3]), a = whoOn(d);
-    el.innerHTML = '<span class="pill ' + a.w.cls + '">' + a.w.label + '</span><span>' + fmtDay.format(d) + ' · ' + esc(a.why) + '</span>';
+    el.innerHTML = '<span class="pill ' + a.w.cls + '">' + a.w.label + '</span><span>' + fmtDay.format(d) + ', ' + d.getFullYear() + '<span class="wk-why">' + esc(a.why) + '</span></span>';
   });
 
   renderNext();
