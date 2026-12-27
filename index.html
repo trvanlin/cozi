@@ -175,7 +175,8 @@
   .wk-row:first-child { border-top: 0; }
   .wk-check { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
   .wk-check input { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; height: 38px; padding: 0 10px; }
-  .wk-ans { width: 100%; color: var(--text); font-weight: 600; }
+  .wk-ans { width: 100%; display: flex; align-items: center; gap: 10px; color: var(--text); font-weight: 600; }
+  .wk-foot { padding: 0 14px 12px; font-size: 12px; color: var(--muted); }
   .wk-ans:empty { display: none; }
   footer { margin-top: 18px; font-size: 12px; color: var(--muted); }
   footer p { margin: 4px 0; }
@@ -237,7 +238,8 @@
   <h2 class="section">Dad weekends</h2>
   <div class="list">
     <div id="wk-next"></div>
-    <label class="wk-check">Check a date <input type="date" id="wk-date"><span class="wk-ans" id="wk-ans" aria-live="polite"></span></label>
+    <label class="wk-check">Check a date <input type="date" id="wk-date" min="2027-01-01" max="2035-12-31"><span class="wk-ans" id="wk-ans" aria-live="polite"></span></label>
+    <div class="wk-foot">Holidays on this page come first. Spring and winter break follow the school calendar.</div>
   </div>
 
   <footer>
@@ -474,14 +476,24 @@
     }
     document.getElementById("wk-next").innerHTML = rows.join("");
   }
-  document.getElementById("wk-date").addEventListener("change", function () {
-    var v = /^(\d{4})-(\d{2})-(\d{2})$/.exec(this.value), out = "";
-    if (v) {
-      var d = D(+v[1], +v[2], +v[3]), wd = d.getDay(), f = friOf(d);
-      if (wd >= 1 && wd <= 4) { f = add(f, 7); out = "That's a weekday. The next weekend, " + wkRange(f) + ", is " + (isDadFri(f) ? "a Dad weekend." : "not a Dad weekend."); }
-      else out = isDadFri(f) ? "Yes, that's a Dad weekend (" + wkRange(f) + ")." : "No, that's not a Dad weekend.";
+  // Who has a given day: a holiday on this page wins; otherwise Dad on Dad weekends (Fri–Sun), Mom the rest.
+  function whoOn(d) {
+    var y = d.getFullYear();
+    for (var i = 0; i < H.length; i++) {
+      var h = H[i];
+      if (!h.when || (h.onlyYear && h.onlyYear !== y)) continue;
+      var r = h.when(y), w = whoFor(h, y);
+      if (d >= r.start && d <= r.end && (w === WHO.M || w === WHO.D)) return { w: w, why: h.name };
     }
-    document.getElementById("wk-ans").textContent = out;
+    var wd = d.getDay();
+    if ((wd === 5 || wd === 6 || wd === 0) && isDadFri(friOf(d))) return { w: WHO.D, why: "Dad weekend" };
+    return { w: WHO.M, why: wd === 5 || wd === 6 || wd === 0 ? "Mom weekend" : "weekday" };
+  }
+  document.getElementById("wk-date").addEventListener("change", function () {
+    var v = /^(\d{4})-(\d{2})-(\d{2})$/.exec(this.value), el = document.getElementById("wk-ans");
+    if (!v) { el.innerHTML = ""; return; }
+    var d = D(+v[1], +v[2], +v[3]), a = whoOn(d);
+    el.innerHTML = '<span class="pill ' + a.w.cls + '">' + a.w.label + '</span><span>' + fmtDay.format(d) + ' · ' + esc(a.why) + '</span>';
   });
 
   renderNext();
