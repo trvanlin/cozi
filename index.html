@@ -171,6 +171,12 @@
   .tag { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; margin-left: 6px; padding: 1px 6px; border-radius: 6px; background: var(--accent); color: var(--bg); vertical-align: 2px; }
 
   h2.section { font-size: 18px; margin: 26px 0 10px; }
+  .wk-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; border-top: 1px solid var(--line); font-size: 15px; }
+  .wk-row:first-child { border-top: 0; }
+  .wk-check { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+  .wk-check input { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; height: 38px; padding: 0 10px; }
+  .wk-ans { width: 100%; color: var(--text); font-weight: 600; }
+  .wk-ans:empty { display: none; }
   footer { margin-top: 18px; font-size: 12px; color: var(--muted); }
   footer p { margin: 4px 0; }
 
@@ -228,6 +234,12 @@
   <h2 class="section">Birthdays</h2>
   <div class="list" id="bdays" role="table" aria-label="Birthdays"></div>
 
+  <h2 class="section">Dad weekends</h2>
+  <div class="list">
+    <div id="wk-next"></div>
+    <label class="wk-check">Check a date <input type="date" id="wk-date"><span class="wk-ans" id="wk-ans" aria-live="polite"></span></label>
+  </div>
+
   <footer>
     <p>Dates are worked out automatically for each year. Spring break and winter break follow the school calendar.</p>
   </footer>
@@ -262,6 +274,10 @@
   }
   var one = function (fn) { return function (y) { var d = fn(y); return { start: d, end: d }; }; };
   var MON = 1, THU = 4, SUN = 0;
+
+  // ---- Dad weekends -------------------------------------------------------
+  // One Friday that Dad has off, and how many days apart his Fridays off come.
+  var OFF_FRIDAY = D(2027, 1, 1), EVERY = 14;
 
   // ---- Schedule -----------------------------------------------------------
   // odd / even: "M" = Mom, "D" = Dad, "S" = split 50/50, null = as it falls
@@ -443,8 +459,34 @@
     render(current);
   });
 
+  // ---- Dad weekends -------------------------------------------------------
+  function friOf(d) { return add(d, -((d.getDay() + 2) % 7)); } // Friday on or before d
+  function isDadFri(f) { var n = Math.round((f - OFF_FRIDAY) / DAY); return ((n % EVERY) + EVERY) % EVERY === 0; }
+  function wkRange(f) { return range({ start: f, end: add(f, 2) }); }
+  function renderWeekends() {
+    var f = friOf(today), rows = [];
+    if (today.getDay() >= 1 && today.getDay() <= 4) f = add(f, 7);
+    while (!isDadFri(f)) f = add(f, 7);
+    for (var i = 0; i < 3; i++) {
+      var label = f <= today ? "This weekend · " : "";
+      rows.push('<div class="wk-row"><span>' + label + wkRange(f) + '</span><span class="pill dad">Dad</span></div>');
+      f = add(f, EVERY);
+    }
+    document.getElementById("wk-next").innerHTML = rows.join("");
+  }
+  document.getElementById("wk-date").addEventListener("change", function () {
+    var v = /^(\d{4})-(\d{2})-(\d{2})$/.exec(this.value), out = "";
+    if (v) {
+      var d = D(+v[1], +v[2], +v[3]), wd = d.getDay(), f = friOf(d);
+      if (wd >= 1 && wd <= 4) { f = add(f, 7); out = "That's a weekday. The next weekend, " + wkRange(f) + ", is " + (isDadFri(f) ? "a Dad weekend." : "not a Dad weekend."); }
+      else out = isDadFri(f) ? "Yes, that's a Dad weekend (" + wkRange(f) + ")." : "No, that's not a Dad weekend.";
+    }
+    document.getElementById("wk-ans").textContent = out;
+  });
+
   renderNext();
   render(current);
+  renderWeekends();
 })();
 </script>
 </body>
